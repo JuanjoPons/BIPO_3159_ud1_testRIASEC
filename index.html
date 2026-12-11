@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test de Holland (RIASEC) · Descubre tu camino</title>
+<meta name="description" content="Test de intereses profesionales basado en el modelo RIASEC de Holland, con explicación de cómo interpretar los resultados.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;600;700&family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#000;
+  --paper:#FFFBF2;
+  --yellow:#FFD21F;
+  --pink:#FF4F87;
+  --purple:#7B61FF;
+  --green:#2ECC40;
+  --orange:#FF7A1A;
+  --teal:#1FA6A0;
+  --cyan:#3BC9DB;
+  --line:#000;
+  --shadow:6px 6px 0 #000;
+  --head:"Archivo Black","Arial Black",system-ui,sans-serif;
+  --body:"Space Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --hand:"Caveat",cursive;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+  font-family:var(--body);color:var(--ink);background:var(--yellow);
+  display:flex;justify-content:center;align-items:flex-start;padding:24px 12px;
+  overflow-x:hidden;position:relative;
+}
+/* decorative shapes, as in the reference layout */
+.deco{position:fixed;pointer-events:none;z-index:0}
+.deco.pink{width:300px;height:300px;border-radius:50%;background:var(--pink);left:-150px;top:90px}
+.deco.purple{width:50vw;height:45vh;background:var(--purple);right:-10vw;bottom:-6vh;transform:skewY(-6deg)}
+
+.phone{
+  position:relative;z-index:1;width:100%;max-width:440px;background:var(--paper);
+  border:3px solid var(--line);border-radius:28px;box-shadow:12px 12px 0 var(--line);
+  padding:18px 18px 26px;
+}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.sq{
+  width:48px;height:48px;border:3px solid var(--line);border-radius:12px;background:#fff;
+  box-shadow:4px 4px 0 var(--line);display:grid;place-items:center;cursor:pointer;
+  font-family:var(--head);font-size:1.1rem;color:var(--ink);
+}
+.sq:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--line)}
+.sq svg{width:22px;height:22px}
+.step{font-family:var(--head);font-size:.95rem}
+
+h1{
+  font-family:var(--head);font-weight:400;font-size:clamp(1.9rem,8vw,2.5rem);
+  line-height:1.02;margin:10px 0 6px;letter-spacing:-.5px;
+}
+.lead{margin:0 0 16px;font-size:1rem;line-height:1.4}
+
+/* search-like pill and + button from the reference */
+.pill-row{display:flex;gap:12px;align-items:stretch;margin:0 0 18px}
+.pill{
+  flex:1;display:flex;align-items:center;gap:10px;background:#fff;border:3px solid var(--line);
+  border-radius:14px;padding:10px 14px;min-height:52px;box-shadow:4px 4px 0 var(--line);font-weight:600;
+}
+.pill b{font-family:var(--head);font-weight:400}
+.plus{
+  width:58px;min-height:52px;background:var(--yellow);border:3px solid var(--line);border-radius:14px;
+  box-shadow:4px 4px 0 var(--line);display:grid;place-items:center;cursor:pointer;font-family:var(--head);font-size:1.6rem;
+}
+.plus:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--line)}
+
+/* avatar stage */
+.stage{position:relative;display:flex;flex-direction:column;align-items:center;margin:4px 0 6px}
+.bubble{
+  font-family:var(--hand);font-size:2.1rem;line-height:1;background:#fff;border:3px solid var(--line);
+  border-radius:18px;padding:6px 16px 8px;box-shadow:4px 4px 0 var(--line);margin-bottom:-6px;z-index:2;
+  transform:rotate(-3deg);
+}
+.avatar{width:210px;height:auto;animation:bob 2.6s ease-in-out infinite;transform-origin:50% 100%}
+.avatar.small{width:120px}
+.avatar .hand{transform-box:fill-box;transform-origin:50% 100%}
+.avatar.celebrate .hand{animation:wave .5s ease-in-out infinite alternate}
+.avatar.celebrate .hand.r{animation-delay:.25s}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-8px) rotate(1deg)}}
+@keyframes wave{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+
+/* cards: neo-brutalist folders */
+.card{
+  background:#fff;border:3px solid var(--line);border-radius:18px;box-shadow:var(--shadow);
+  padding:16px;margin:0 0 18px;
+}
+.card h2{font-family:var(--head);font-weight:400;font-size:1.25rem;margin:0 0 8px}
+.card p{margin:0 0 10px;line-height:1.42}
+.steps{margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{
+  counter-increment:s;position:relative;padding:0 0 12px 46px;line-height:1.4;
+}
+.steps li::before{
+  content:counter(s);position:absolute;left:0;top:0;width:34px;height:34px;border:3px solid var(--line);
+  border-radius:10px;background:var(--cyan);display:grid;place-items:center;font-family:var(--head);box-shadow:3px 3px 0 var(--line);
+}
+.steps li:nth-child(2)::before{background:var(--pink)}
+.steps li:nth-child(3)::before{background:var(--green)}
+.steps li:nth-child(4)::before{background:var(--yellow)}
+.steps li:nth-child(5)::before{background:var(--purple)}
+
+table.ex{width:100%;border-collapse:separate;border-spacing:0;border:3px solid var(--line);border-radius:12px;overflow:hidden;font-size:.95rem}
+table.ex th,table.ex td{padding:8px 10px;text-align:left;border-bottom:2px solid var(--line);vertical-align:top}
+table.ex tr:last-child td{border-bottom:0}
+table.ex th{background:var(--yellow);font-family:var(--head);font-weight:400}
+.codechip{font-family:var(--head);letter-spacing:2px}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:12px 22px;
+  border:3px solid var(--line);border-radius:999px;background:var(--pink);color:var(--ink);
+  font-family:var(--head);font-size:1.02rem;box-shadow:5px 5px 0 var(--line);cursor:pointer;width:100%;
+}
+.btn:active{transform:translate(4px,4px);box-shadow:1px 1px 0 var(--line)}
+.btn.alt{background:#fff}
+.btn.green{background:var(--green)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:3px 3px 0 var(--line)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fine{font-size:.85rem;color:#333;margin:12px 0 0;text-align:center}
+
+/* quiz */
+.progress{height:26px;border:3px solid var(--line);border-radius:999px;background:#fff;box-shadow:4px 4px 0 var(--line);overflow:hidden;margin:4px 0 18px}
+.progress span{display:block;height:100%;width:0;background:var(--green);border-right:3px solid var(--line);transition:width .35s ease}
+.qcard{background:var(--purple);color:#fff;border:3px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:22px 18px;min-height:190px;display:flex;flex-direction:column;justify-content:space-between;gap:16px;margin-bottom:18px}
+.qtag{font-family:var(--head);font-size:.85rem;background:var(--yellow);color:var(--ink);border:2px solid var(--line);border-radius:999px;padding:3px 10px;align-self:flex-start}
+.qtext{font-family:var(--head);font-size:1.4rem;line-height:1.15;margin:0}
+.scale{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:14px}
+.scale button{
+  min-height:70px;border:3px solid var(--line);border-radius:14px;background:#fff;box-shadow:3px 3px 0 var(--line);
+  font-family:var(--head);font-size:1.25rem;cursor:pointer;padding:4px 2px;color:var(--ink);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+}
+.scale button small{font-family:var(--body);font-weight:700;font-size:.62rem;line-height:1.05;text-align:center}
+.scale button.on{background:var(--yellow);transform:translate(3px,3px);box-shadow:0 0 0 var(--line)}
+.scale button:nth-child(1){background:#FF9AB8}
+.scale button:nth-child(2){background:#FFC4A0}
+.scale button:nth-child(3){background:#fff}
+.scale button:nth-child(4){background:#B8F2B0}
+.scale button:nth-child(5){background:#2ECC40}
+.scale button.on:nth-child(n){background:var(--yellow)}
+.navrow{display:flex;justify-content:space-between;gap:12px}
+.navrow .btn{width:auto;flex:1}
+
+/* results */
+.codebox{display:flex;justify-content:center;gap:10px;margin:6px 0 16px}
+.letter{
+  width:78px;height:86px;border:3px solid var(--line);border-radius:18px;box-shadow:5px 5px 0 var(--line);
+  display:grid;place-items:center;font-family:var(--head);font-size:2.6rem;color:var(--ink);
+  animation:pop .5s cubic-bezier(.2,1.6,.4,1) both;
+}
+.letter:nth-child(2){animation-delay:.1s}
+.letter:nth-child(3){animation-delay:.2s}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+
+.bars{display:flex;flex-direction:column;gap:12px}
+.bar{border:3px solid var(--line);border-radius:14px;background:#fff;box-shadow:4px 4px 0 var(--line);padding:10px 12px}
+.bar .top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700}
+.bar .top .ico{display:inline-flex;align-items:center;gap:8px}
+.bar .ico i{width:30px;height:30px;border:2px solid var(--line);border-radius:8px;display:inline-grid;place-items:center;font-style:normal;font-family:var(--head);box-shadow:2px 2px 0 var(--line)}
+.track{height:18px;border:2px solid var(--line);border-radius:999px;background:#fff;margin-top:8px;overflow:hidden}
+.track span{display:block;height:100%;border-right:2px solid var(--line);width:0;transition:width .8s ease}
+.pts{font-family:var(--head);font-size:.9rem}
+
+.sec-title{font-family:var(--head);font-weight:400;font-size:1.3rem;margin:4px 0 10px}
+.badge{display:inline-block;font-family:var(--head);background:var(--yellow);border:2px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.85rem;margin-bottom:8px}
+.fam{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px}
+.fam li{border:2px solid var(--line);border-radius:999px;padding:4px 10px;background:#FFF1C2;font-size:.9rem;font-weight:600}
+.warn{background:#FFE1D4}
+.tie{background:#E6E0FF}
+
+.hidden{display:none !important}
+.screen{animation:fade .35s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+
+.dirs{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:9px}
+.dirs li{display:flex;gap:10px;align-items:flex-start;line-height:1.4}
+.dirs .l{flex:0 0 auto;width:32px;height:32px;border:2px solid #000;border-radius:9px;display:grid;place-items:center;font-family:var(--head);font-weight:400;box-shadow:2px 2px 0 #000}
+.tgrid{display:grid;grid-template-columns:1fr;gap:14px;margin-bottom:18px}
+.tcard{background:#fff;border:3px solid;border-radius:18px;padding:14px 14px 16px;box-shadow:4px 4px 0 #000;margin:0}
+.ticon{font-size:1.9rem;line-height:1}
+.tlabel{font-family:var(--head);font-size:.78rem;letter-spacing:1.6px;margin:8px 0 4px;color:#4a4f5c}
+.thead{font-family:var(--head);font-size:1.08rem;line-height:1.15;margin:0 0 6px}
+.tdesc{margin:0 0 10px;font-size:.95rem;line-height:1.45}
+.ttags{display:inline-block;font-weight:700;font-size:.78rem;letter-spacing:.5px;text-transform:uppercase;padding:5px 9px;border-radius:8px}
+
+@media (max-width:420px){
+  .scale button small{display:none}
+  .letter{width:68px;height:76px;font-size:2.2rem}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none !important;transition:none !important}
+}
+</style>
+</head>
+<body>
+
+<div class="deco pink" aria-hidden="true"></div>
+<div class="deco purple" aria-hidden="true"></div>
+
+<main class="phone" id="app">
+
+  <div class="topbar">
+    <button class="sq" id="btnHelp" aria-label="Cómo interpretar los resultados" title="Cómo interpretar">?</button>
+    <span class="step" id="stepLabel">Test RIASEC</span>
+    <button class="sq" id="btnHome" aria-label="Volver al inicio" title="Inicio">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>
+    </button>
+  </div>
+
+  <!-- ===================== INICIO + EXPLICACIÓN ===================== -->
+  <section id="screenIntro" class="screen">
+    <div class="stage">
+      <div class="bubble">CHILL BRO!!!</div>
+      <svg class="avatar" id="avatarIntro" viewBox="0 0 300 400" role="img" aria-label="Avatar de una rana 3D con sudadera verde azulada, gafas naranjas y saludo de paz"></svg>
+    </div>
+
+    <h1>Descubre tu camino.</h1>
+    <p class="lead">Este test te ayuda a ver qué tipo de salidas profesionales o formativas encajan mejor con tus intereses y motivaciones.</p>
+
+    <div class="pill-row">
+      <div class="pill"><b>#</b> 36 preguntas · unos 7 minutos</div>
+      <button class="plus" id="btnStart" aria-label="Empezar el test">+</button>
+    </div>
+
+    <article class="card" id="howto">
+      <h2>Antes de empezar</h2>
+      <p>Responde con sinceridad: elige lo que de verdad te apetece, no lo que crees que deberías elegir. Son 36 preguntas y tardarás unos 7 minutos.</p>
+    </article>
+
+    <article class="card" id="howto2">
+      <h2>Cómo interpretar tu código</h2>
+      <p>El resultado no es una etiqueta única. Recibes las tres letras con mayor puntuación, ordenadas de más a menos intensa (por ejemplo, <span class="codechip">SAI</span>). Esa mezcla describe tus intereses con más precisión que un solo tipo y te acerca a familias profesionales concretas.</p>
+      <p><b>La primera letra marca la dirección general:</b></p>
+      <ul class="dirs">
+        <li><b class="l" style="background:#3FAE7A">S</b><span>Te orienta hacia los oficios donde el trato con personas es central: docencia, sanidad, psicología o intervención social.</span></li>
+        <li><b class="l" style="background:#6D2BDB;color:#fff">I</b><span>Te orienta hacia la investigación y el análisis: ciencias, I+D en ingeniería, medicina especializada o ciencia de datos.</span></li>
+        <li><b class="l" style="background:#D8323F;color:#fff">A</b><span>Te orienta hacia lo creativo y lo expresivo: bellas artes, diseño, comunicación audiovisual o arquitectura.</span></li>
+        <li><b class="l" style="background:#E8A030">E</b><span>Te orienta hacia el liderazgo y la gestión: empresa, derecho, política, marketing o emprendimiento.</span></li>
+        <li><b class="l" style="background:#6B7280;color:#fff">C</b><span>Te orienta hacia lo estructurado y lo preciso: contabilidad, administración, gestión documental o calidad.</span></li>
+        <li><b class="l" style="background:#3B9FE8">R</b><span>Te orienta hacia lo técnico y lo práctico: ingenierías aplicadas, FP industrial u oficios técnicos cualificados.</span></li>
+      </ul>
+      <p><b>Las combinaciones afinan la elección.</b> SI apunta a sanidad o psicología clínica; AS, a docencia creativa o terapias artísticas; EI, a consultoría estratégica; y RC, a oficios técnicos cualificados con mucha carga normativa.</p>
+    </article>
+
+    <section aria-label="Los seis tipos">
+      <h2 class="sec-title">Los seis tipos</h2>
+      <div class="tgrid">
+        <article class="tcard" style="border-color:#3B9FE8">
+          <div class="ticon">🔧</div>
+          <p class="tlabel">R · REALISTA</p>
+          <p class="thead">Manitas, práctico y concreto</p>
+          <p class="tdesc">Disfrutas con herramientas y máquinas, y te satisface ver resultados que puedes tocar. Prefieres ir al grano antes que a la teoría.</p>
+          <span class="ttags" style="background:#E3F1FD;color:#1F5E96">Ingeniería aplicada · FP industrial</span>
+        </article>
+        <article class="tcard" style="border-color:#6D2BDB">
+          <div class="ticon">🔬</div>
+          <p class="tlabel">I · INVESTIGADOR</p>
+          <p class="thead">Curioso y analítico</p>
+          <p class="tdesc">Te atrae entender cómo funcionan las cosas y resolver problemas complejos. Disfrutas con los datos y con las ideas abstractas.</p>
+          <span class="ttags" style="background:#EDE7FB;color:#5222B5">Ciencias · Medicina · Datos</span>
+        </article>
+        <article class="tcard" style="border-color:#D8323F">
+          <div class="ticon">🎨</div>
+          <p class="tlabel">A · ARTÍSTICO</p>
+          <p class="thead">Creativo y expresivo</p>
+          <p class="tdesc">Tu punto fuerte es la imaginación y la forma personal de expresarte. Te sientes mejor en entornos libres que con normas rígidas.</p>
+          <span class="ttags" style="background:#FBE4E6;color:#9B1C25">Bellas artes · Diseño</span>
+        </article>
+        <article class="tcard" style="border-color:#3FAE7A">
+          <div class="ticon">🤝</div>
+          <p class="tlabel">S · SOCIAL</p>
+          <p class="thead">Cercano y solidario</p>
+          <p class="tdesc">Te realiza acompañar, enseñar y cuidar a otras personas. Trabajas bien en equipo, sobre todo cuando el grupo se siente bien.</p>
+          <span class="ttags" style="background:#DDF3E7;color:#22683F">Sanidad · Educación</span>
+        </article>
+        <article class="tcard" style="border-color:#E8A030">
+          <div class="ticon">🚀</div>
+          <p class="tlabel">E · EMPRENDEDOR</p>
+          <p class="thead">Motivador y ambicioso</p>
+          <p class="tdesc">Te impulsan los retos, liderar proyectos y convencer a otros. Asumes responsabilidades y vas a por los resultados.</p>
+          <span class="ttags" style="background:#FCEFD6;color:#7A4A0B">Empresa · Derecho</span>
+        </article>
+        <article class="tcard" style="border-color:#6B7280">
+          <div class="ticon">📋</div>
+          <p class="tlabel">C · CONVENCIONAL</p>
+          <p class="thead">Ordenado y fiable</p>
+          <p class="tdesc">Te sientes seguro con procesos claros, datos bien archivados y tareas planificadas. Cuidas la precisión y los plazos.</p>
+          <span class="ttags" style="background:#E8EBF0;color:#374151">Gestión · Administración</span>
+        </article>
+      </div>
+    </section>
+
+    <button class="btn" id="btnStart2">Empezar el test</button>
+    <p class="fine">Escala de respuesta: de 1 (me disgusta) a 5 (me encanta). Tus respuestas no se envían a ningún sitio.</p>
+  </section>
+
+  <!-- ===================== CUESTIONARIO ===================== -->
+  <section id="screenQuiz" class="screen hidden">
+    <div class="stage" style="margin-bottom:2px">
+      <svg class="avatar small" id="avatarQuiz" viewBox="0 0 300 400" aria-hidden="true"></svg>
+    </div>
+    <div class="progress" aria-hidden="true"><span id="bar"></span></div>
+
+    <div class="qcard">
+      <span class="qtag" id="qnum">Pregunta 1 de 36</span>
+      <p class="qtext" id="qtext">...</p>
+    </div>
+
+    <div class="scale" role="radiogroup" aria-label="Escala de respuesta">
+      <button data-v="1" role="radio" aria-checked="false">1<small>Me disgusta</small></button>
+      <button data-v="2" role="radio" aria-checked="false">2<small>No me gusta</small></button>
+      <button data-v="3" role="radio" aria-checked="false">3<small>Me es igual</small></button>
+      <button data-v="4" role="radio" aria-checked="false">4<small>Me gusta</small></button>
+      <button data-v="5" role="radio" aria-checked="false">5<small>Me encanta</small></button>
+    </div>
+
+    <div class="navrow">
+      <button class="btn alt" id="btnPrev">← Anterior</button>
+      <button class="btn green" id="btnNext" disabled>Siguiente →</button>
+    </div>
+    <p class="fine">Puedes cambiar una respuesta antes de avanzar.</p>
+  </section>
+
+  <!-- ===================== RESULTADOS ===================== -->
+  <section id="screenResult" class="screen hidden">
+    <div class="stage">
+      <div class="bubble" id="resBubble">¡Buen trabajo, bro!</div>
+      <svg class="avatar celebrate" id="avatarRes" viewBox="0 0 300 400" aria-hidden="true"></svg>
+    </div>
+
+    <h1 style="font-size:clamp(1.6rem,7vw,2.1rem)">Tu código de intereses</h1>
+    <div class="codebox" id="codebox"></div>
+
+    <div class="card" id="tieNote" style="display:none"></div>
+
+    <h2 class="sec-title">Tus seis intereses</h2>
+    <div class="bars" id="bars"></div>
+
+    <div class="card" style="margin-top:18px">
+      <span class="badge" id="topBadge"></span>
+      <h2 id="topTitle"></h2>
+      <p id="topDesc"></p>
+      <p style="margin-bottom:6px"><b>Familias para explorar:</b></p>
+      <ul class="fam" id="topFam"></ul>
+    </div>
+
+    <div class="card warn">
+      <h2>Siguiente paso</h2>
+      <ol class="steps">
+        <li>Compara tu código con el test GR y anota las coincidencias.</li>
+        <li>Investiga los requisitos de acceso y el itinerario de las opciones que más te encajen.</li>
+        <li>Recoge el código y las ocupaciones en tu dossier, en la Ficha 3.3.</li>
+      </ol>
+      <p class="fine" style="text-align:left">Este resultado es orientativo. Conviene repetir el test cada 2 o 3 años, porque los intereses cambian.</p>
+    </div>
+
+    <div class="row2">
+      <button class="btn alt" id="btnHelp2">Cómo interpretar</button>
+      <button class="btn" id="btnRetry">Repetir test</button>
+    </div>
+  </section>
+
+</main>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- Datos del test ---------- */
+const ORDER = ['R','I','A','S','E','C'];
+
+const TYPES = {
+  R:{name:'Realista', color:'#3B9FE8', ico:'R',
+     desc:'Práctico y técnico. Le gusta trabajar con objetos, máquinas y herramientas, y ver resultados concretos y tangibles.',
+     fam:['Instalación y mantenimiento','Fabricación mecánica','Transporte y mantenimiento de vehículos','Madera, mueble y corcho','Electricidad y electrónica']},
+  I:{name:'Investigador', color:'#6D2BDB', ico:'I',
+     desc:'Analítico y curioso. Disfruta entendiendo por qué pasan las cosas, analizando datos y resolviendo problemas complejos.',
+     fam:['Sanidad (laboratorio y diagnóstico)','Informática y comunicaciones','Química','Electricidad y electrónica','Ciencias y tecnología']},
+  A:{name:'Artístico', color:'#D8323F', ico:'A',
+     desc:'Creativo y original. Valora la expresión personal y prefiere entornos flexibles, sin normas demasiado rígidas.',
+     fam:['Imagen y sonido','Artes gráficas','Textil, confección y piel','Artes plásticas y diseño','Música y artes escénicas']},
+  S:{name:'Social', color:'#3FAE7A', ico:'S',
+     desc:'Empático y cooperativo. Disfruta ayudando, enseñando y trabajando con personas, y se siente bien en equipo.',
+     fam:['Servicios socioculturales y a la comunidad','Sanidad (cuidados auxiliares)','Educación infantil','Atención a personas en situación de dependencia','Hostelería y turismo (atención al público)']},
+  E:{name:'Emprendedor', color:'#E8A030', ico:'E',
+     desc:'Líder y persuasivo. Le atraen los retos ambiciosos, dirigir proyectos, convencer a otros y tomar decisiones.',
+     fam:['Comercio y marketing','Administración y gestión','Actividades comerciales','Hostelería y turismo (gestión)','Gestión de proyectos']},
+  C:{name:'Convencional', color:'#6B7280', ico:'C',
+     desc:'Organizado y preciso. Prefiere sistemas definidos, datos ordenados y tareas bien estructuradas.',
+     fam:['Administración y gestión','Informática de oficina','Gestión contable y financiera','Logística y almacén','Gestión de documentación']}
+};
+
+/* 6 preguntas por tipo; el orden final se intercala para no agrupar tipos */
+const RAW = {
+  R:['Montar o reparar un aparato (bicicleta, motor, electrodoméstico).',
+     'Trabajar con herramientas y máquinas.',
+     'Trabajar en un taller o al aire libre.',
+     'Conducir o manejar vehículos o maquinaria.',
+     'Construir o ensamblar algo con mis manos.',
+     'Hacer instalaciones eléctricas o de fontanería con seguridad.'],
+  I:['Investigar por qué ocurre algo.',
+     'Resolver problemas con lógica o matemáticas.',
+     'Analizar datos o información técnica.',
+     'Hacer experimentos o pruebas en un laboratorio.',
+     'Leer sobre ciencia, tecnología o salud.',
+     'Descubrir cómo funcionan los sistemas complejos.'],
+  A:['Dibujar, pintar o diseñar.',
+     'Crear historias, textos o contenidos originales.',
+     'Hacer música, fotografía o vídeo.',
+     'Decorar espacios o diseñar objetos bonitos.',
+     'Expresar mis ideas de forma original.',
+     'Trabajar en entornos libres, sin normas rígidas.'],
+  S:['Ayudar a otras personas a resolver sus problemas.',
+     'Enseñar o explicar cosas a los demás.',
+     'Cuidar a personas (niños, mayores o enfermos).',
+     'Trabajar en equipo con gente diversa.',
+     'Escuchar y aconsejar a quien lo necesita.',
+     'Participar en actividades solidarias o de voluntariado.'],
+  E:['Liderar un grupo para conseguir un objetivo.',
+     'Convencer a otros de mis ideas.',
+     'Montar o gestionar mi propio negocio.',
+     'Vender productos o servicios.',
+     'Tomar decisiones importantes y asumir riesgos.',
+     'Organizar eventos o proyectos ambiciosos.'],
+  C:['Organizar archivos, datos y documentos.',
+     'Seguir procedimientos claros y normas definidas.',
+     'Llevar cuentas o registros con precisión.',
+     'Trabajar con hojas de cálculo o sistemas de gestión.',
+     'Atender a los detalles y revisar que todo esté correcto.',
+     'Tener horarios y tareas bien planificados.']
+};
+
+const QUESTIONS = [];
+for (let k = 0; k < 6; k++) for (const t of ORDER) QUESTIONS.push({t, q: RAW[t][k]});
+
+const answers = new Array(QUESTIONS.length).fill(null);
+let current = 0;
+
+/* ---------- Avatar (SVG con degradados para dar aspecto 3D) ---------- */
+const AVATAR_INNER = `
+<defs>
+  <radialGradient id="gSclera" cx="40%" cy="35%" r="70%">
+    <stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D9E4EA"/>
+  </radialGradient>
+  <radialGradient id="gIris" cx="40%" cy="35%" r="70%">
+    <stop offset="0" stop-color="#7CC8FF"/><stop offset="1" stop-color="#1B5FB0"/>
+  </radialGradient>
+  <linearGradient id="gHead" x1="0" y1="0" x2="0.3" y2="1">
+    <stop offset="0" stop-color="#9BEFB4"/><stop offset=".6" stop-color="#4DBE78"/><stop offset="1" stop-color="#2E9A58"/>
+  </linearGradient>
+  <linearGradient id="gHood" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#3CC7BB"/><stop offset="1" stop-color="#127A73"/>
+  </linearGradient>
+  <linearGradient id="gBody" x1="0" y1="0" x2="1" y2="0.6">
+    <stop offset="0" stop-color="#37C2B6"/><stop offset=".55" stop-color="#1A9D95"/><stop offset="1" stop-color="#0F6E68"/>
+  </linearGradient>
+  <linearGradient id="gShorts" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#FF9A3D"/><stop offset="1" stop-color="#E95E0A"/>
+  </linearGradient>
+  <linearGradient id="gShoe" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#6BB6FF"/><stop offset="1" stop-color="#1F6FD6"/>
+  </linearGradient>
+  <linearGradient id="gSkin" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#7EE0A2"/><stop offset="1" stop-color="#2E9A58"/>
+  </linearGradient>
+  <radialGradient id="gShadow" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset="1" stop-color="#000" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="gLens" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#3A3A46"/><stop offset="1" stop-color="#050508"/>
+  </linearGradient>
+  <g id="hand">
+    <rect x="52.5" y="36" width="10" height="50" rx="5" fill="url(#gSkin)" stroke="#1F5F3A" stroke-width="2" transform="rotate(-14 62 90)"/>
+    <rect x="62.5" y="36" width="10" height="50" rx="5" fill="url(#gSkin)" stroke="#1F5F3A" stroke-width="2" transform="rotate(14 62 90)"/>
+    <ellipse cx="62" cy="90" rx="19" ry="16" fill="url(#gSkin)" stroke="#1F5F3A" stroke-width="2"/>
+    <ellipse cx="44" cy="96" rx="7" ry="5" fill="url(#gSkin)" stroke="#1F5F3A" stroke-width="2" transform="rotate(-30 44 96)"/>
+  </g>
+  <g id="shoe">
+    <path d="M98 372 Q98 352 118 352 L140 352 Q150 352 150 364 L150 376 Q150 386 138 386 L110 386 Q98 386 98 372 Z" fill="url(#gShoe)" stroke="#000" stroke-width="3"/>
+    <path d="M98 376 L150 376 L150 388 Q150 392 144 392 L104 392 Q98 392 98 386 Z" fill="#FFFFFF" stroke="#000" stroke-width="3"/>
+    <path d="M112 360 L128 368 M112 366 L128 374" stroke="#FF7A1A" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <g id="armL">
+    <path d="M100 222 Q58 176 64 100" fill="none" stroke="#000" stroke-width="34" stroke-linecap="round"/>
+    <path d="M100 222 Q58 176 64 100" fill="none" stroke="url(#gBody)" stroke-width="28" stroke-linecap="round"/>
+    <path d="M52 112 Q64 118 76 112" fill="none" stroke="#0E5F5A" stroke-width="6" stroke-linecap="round"/>
+  </g>
+</defs>
+
+<!-- sombra en el suelo -->
+<ellipse cx="150" cy="392" rx="92" ry="12" fill="url(#gShadow)"/>
+
+<!-- capucha detrás de la cabeza -->
+<path d="M70 118 Q70 40 150 36 Q230 40 230 118 Q230 170 150 180 Q70 170 70 118 Z" fill="url(#gHood)" stroke="#000" stroke-width="3"/>
+
+<!-- piernas -->
+<rect x="112" y="336" width="20" height="30" rx="8" fill="url(#gSkin)" stroke="#000" stroke-width="2.5"/>
+<rect x="168" y="336" width="20" height="30" rx="8" fill="url(#gSkin)" stroke="#000" stroke-width="2.5"/>
+
+<!-- zapatillas -->
+<use href="#shoe"/>
+<use href="#shoe" transform="matrix(-1 0 0 1 300 0)"/>
+
+<!-- pantalón corto con bolsillos y bajos -->
+<path d="M96 290 L204 290 L214 346 L160 346 L150 318 L140 346 L86 346 Z" fill="url(#gShorts)" stroke="#000" stroke-width="3" stroke-linejoin="round"/>
+<path d="M86 330 L140 330 M160 330 L214 330" stroke="#B94A08" stroke-width="5" stroke-linecap="round"/>
+<rect x="96" y="304" width="18" height="22" rx="4" fill="#E95E0A" stroke="#000" stroke-width="2"/>
+<rect x="186" y="304" width="18" height="22" rx="4" fill="#E95E0A" stroke="#000" stroke-width="2"/>
+
+<!-- cuerpo con sudadera -->
+<path d="M90 206 Q150 186 210 206 L222 300 Q150 322 78 300 Z" fill="url(#gBody)" stroke="#000" stroke-width="3" stroke-linejoin="round"/>
+<path d="M120 210 Q150 232 180 210" fill="none" stroke="#0F6E68" stroke-width="4" stroke-linecap="round"/>
+<path d="M92 252 L120 258 M208 252 L180 258" stroke="#0F6E68" stroke-width="2" stroke-dasharray="3 5" opacity=".6"/>
+<!-- cordones naranjas -->
+<path d="M140 212 Q136 240 132 268" fill="none" stroke="#FF7A1A" stroke-width="5" stroke-linecap="round"/>
+<path d="M160 212 Q164 240 168 268" fill="none" stroke="#FF7A1A" stroke-width="5" stroke-linecap="round"/>
+<circle cx="132" cy="270" r="4" fill="#FF7A1A" stroke="#000" stroke-width="1.5"/>
+<circle cx="168" cy="270" r="4" fill="#FF7A1A" stroke="#000" stroke-width="1.5"/>
+
+<!-- brazos levantados (izq. y der. como espejo) -->
+<use href="#armL"/>
+<use href="#armL" transform="matrix(-1 0 0 1 300 0)"/>
+<g class="hand l"><use href="#hand"/></g>
+<g class="hand r" transform="matrix(-1 0 0 1 300 0)"><use href="#hand"/></g>
+
+<!-- cabeza -->
+<ellipse cx="150" cy="124" rx="76" ry="64" fill="url(#gHead)" stroke="#000" stroke-width="3"/>
+<ellipse cx="150" cy="166" rx="46" ry="20" fill="#C9F5D8" opacity=".85"/>
+<path d="M124 162 Q150 178 176 162" fill="none" stroke="#1B5E3A" stroke-width="3.5" stroke-linecap="round"/>
+
+<!-- ojos -->
+<circle cx="110" cy="92" r="30" fill="url(#gSclera)" stroke="#000" stroke-width="3"/>
+<circle cx="190" cy="92" r="30" fill="url(#gSclera)" stroke="#000" stroke-width="3"/>
+<circle cx="113" cy="96" r="17" fill="url(#gIris)"/>
+<circle cx="187" cy="96" r="17" fill="url(#gIris)"/>
+<circle cx="113" cy="97" r="8" fill="#050508"/>
+<circle cx="187" cy="97" r="8" fill="#050508"/>
+<circle cx="119" cy="89" r="4" fill="#FFFFFF"/>
+<circle cx="193" cy="89" r="4" fill="#FFFFFF"/>
+
+<!-- gafas naranjas con lentes oscuras -->
+<path d="M70 82 Q150 70 230 82 L226 112 Q220 124 204 122 L172 120 Q150 116 128 120 L96 122 Q80 124 74 112 Z" fill="#FF7A1A" stroke="#000" stroke-width="3" stroke-linejoin="round"/>
+<rect x="82" y="86" width="58" height="30" rx="13" fill="url(#gLens)" stroke="#000" stroke-width="2"/>
+<rect x="160" y="86" width="58" height="30" rx="13" fill="url(#gLens)" stroke="#000" stroke-width="2"/>
+<path d="M92 92 Q100 88 110 90" stroke="#FFFFFF" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/>
+<path d="M170 92 Q178 88 188 90" stroke="#FFFFFF" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/>
+<path d="M140 98 Q150 94 160 98" stroke="#000" stroke-width="3" fill="none"/>
+`;
+
+/* Cada avatar lleva sus propios identificadores: los degradados de un SVG oculto
+   (display:none) no se dibujan en otro, así que no se pueden compartir. */
+function avatarSVG(el, uid){
+  const inner = AVATAR_INNER
+    .replace(/\bid="(\w+)"/g, 'id="' + uid + '_$1"')
+    .replace(/url\(#(\w+)\)/g, 'url(#' + uid + '_$1)')
+    .replace(/href="#(\w+)"/g, 'href="#' + uid + '_$1"');
+  el.innerHTML = inner;
+}
+avatarSVG(document.getElementById('avatarIntro'), 'ai');
+avatarSVG(document.getElementById('avatarQuiz'), 'aq');
+avatarSVG(document.getElementById('avatarRes'), 'ar');
+
+/* ---------- Pantallas ---------- */
+const $ = id => document.getElementById(id);
+const screens = {intro:$('screenIntro'), quiz:$('screenQuiz'), result:$('screenResult')};
+function show(name){
+  for (const k in screens) screens[k].classList.toggle('hidden', k !== name);
+  const label = {intro:'Test RIASEC', quiz:'Preguntas', result:'Tus resultados'}[name];
+  $('stepLabel').textContent = label;
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+/* ---------- Cuestionario ---------- */
+function renderQuestion(){
+  const item = QUESTIONS[current];
+  $('qnum').textContent = 'Pregunta ' + (current+1) + ' de ' + QUESTIONS.length;
+  $('qtext').textContent = item.q;
+  $('bar').style.width = ((current) / QUESTIONS.length * 100) + '%';
+  const val = answers[current];
+  document.querySelectorAll('.scale button').forEach(b => {
+    const on = Number(b.dataset.v) === val;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-checked', on ? 'true' : 'false');
+  });
+  $('btnPrev').disabled = current === 0;
+  $('btnNext').disabled = val === null;
+  $('btnNext').textContent = current === QUESTIONS.length - 1 ? 'Ver resultados →' : 'Siguiente →';
+}
+
+document.querySelectorAll('.scale button').forEach(b => {
+  b.addEventListener('click', () => {
+    answers[current] = Number(b.dataset.v);
+    renderQuestion();
+    // avanza solo tras una breve pausa, para que se vea la elección
+    setTimeout(() => {
+      if (answers[current] !== null && current < QUESTIONS.length - 1) { current++; renderQuestion(); }
+      else if (answers[current] !== null) $('btnNext').focus();
+    }, 260);
+  });
+});
+$('btnPrev').addEventListener('click', () => { if (current > 0){ current--; renderQuestion(); } });
+$('btnNext').addEventListener('click', () => {
+  if (answers[current] === null) return;
+  if (current < QUESTIONS.length - 1){ current++; renderQuestion(); }
+  else finish();
+});
+
+function startQuiz(){
+  current = 0;
+  show('quiz');
+  renderQuestion();
+}
+$('btnStart').addEventListener('click', startQuiz);
+$('btnStart2').addEventListener('click', startQuiz);
+$('btnHome').addEventListener('click', () => show('intro'));
+$('btnHelp').addEventListener('click', () => { show('intro'); setTimeout(()=> $('howto').scrollIntoView({behavior:'smooth'}), 120); });
+$('btnHelp2').addEventListener('click', () => { show('intro'); setTimeout(()=> $('howto').scrollIntoView({behavior:'smooth'}), 120); });
+$('btnRetry').addEventListener('click', () => { answers.fill(null); current = 0; show('intro'); });
+
+/* ---------- Puntuación ---------- */
+function scores(){
+  const s = {R:0,I:0,A:0,S:0,E:0,C:0};
+  QUESTIONS.forEach((item, i) => { s[item.t] += answers[i] || 0; });
+  return s; // cada tipo: 6 preguntas, de 6 a 30 puntos
+}
+
+function finish(){
+  const s = scores();
+  const ranking = ORDER.slice().sort((a,b) => (s[b]-s[a]) || (ORDER.indexOf(a)-ORDER.indexOf(b)));
+  const code = ranking.slice(0,3);
+  const top = code[0];
+
+  // código
+  const box = $('codebox');
+  box.innerHTML = '';
+  code.forEach((t,i) => {
+    const d = document.createElement('div');
+    d.className = 'letter';
+    d.style.background = TYPES[t].color;
+    d.textContent = t;
+    d.setAttribute('aria-label', TYPES[t].name);
+    box.appendChild(d);
+  });
+
+  // aviso de empate / perfil muy igualado
+  const tie = $('tieNote');
+  const gap = s[ranking[0]] - s[ranking[2]];
+  if (gap <= 2){
+    tie.style.display = '';
+    tie.className = 'card tie';
+    tie.innerHTML = '<h2>Perfil muy equilibrado</h2><p>Tus tres primeros tipos están muy igualados. Eso significa que tienes intereses variados: explora las familias de cada letra por separado y busca la que las una.</p>';
+  } else {
+    tie.style.display = 'none';
+  }
+
+  // barras
+  const bars = $('bars');
+  bars.innerHTML = '';
+  ranking.forEach(t => {
+    const pct = Math.round((s[t]-6)/24*100);
+    const wrap = document.createElement('div');
+    wrap.className = 'bar';
+    wrap.innerHTML =
+      '<div class="top"><span class="ico"><i style="background:'+TYPES[t].color+'">'+t+'</i>'+TYPES[t].name+'</span>'+
+      '<span class="pts">'+s[t]+' / 30</span></div>'+
+      '<div class="track"><span style="background:'+TYPES[t].color+'"></span></div>';
+    bars.appendChild(wrap);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      wrap.querySelector('.track span').style.width = pct + '%';
+    }));
+  });
+
+  // explicación del tipo dominante
+  $('topBadge').textContent = 'Letra principal: ' + top;
+  $('topTitle').textContent = TYPES[top].name;
+  $('topDesc').textContent = TYPES[top].desc;
+  const fam = $('topFam');
+  fam.innerHTML = '';
+  TYPES[top].fam.forEach(f => { const li = document.createElement('li'); li.textContent = f; fam.appendChild(li); });
+
+  $('resBubble').textContent = '¡Buen trabajo, bro!';
+  show('result');
+}
+})();
+</script>
+</body>
+</html>
